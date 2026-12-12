@@ -216,7 +216,7 @@ def restore(source: Path):
     start_server()
 def apply_one(s: dict[str,Any], baseline: dict[str,Any]):
     before=backup()
-    record={"timestamp":dt.datetime.now().astimezone().isoformat(),"file":s["file"],"key":s["key"],"old":s["old"],"new":s["new"],"backup":str(before),"status":"pending"}
+    record={"timestamp":dt.datetime.now().astimezone().isoformat(),"file":s["file"],"key":s["key"],"old":s["old"],"new":s["new"],"backup":str(before),"before":baseline,"status":"pending"}
     try:
         stop_server()
         set_value(s["file"],s["key"],s["new"])
@@ -254,8 +254,8 @@ def do_report():
     rows=[]
     for r in records:
         after=r.get("after") or {}
-        rows.append("<tr>"+ "".join(f"<td>{html.escape(str(v if v is not None else '—'))}</td>" for v in [r.get("timestamp"),r.get("file"),r.get("key"),r.get("old"),r.get("new"),r.get("status"),after.get("mspt")])+"</tr>")
-    doc="""<!doctype html><html><head><meta charset="utf-8"><title>TickDoctor report</title><style>body{font:15px system-ui;max-width:1100px;margin:40px auto;padding:0 18px;color:#172033}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd2dc;padding:9px;text-align:left}th{background:#eef2f7}</style></head><body><h1>TickDoctor report</h1><p>Configuration changes and post-change benchmark results. MSPT is lower-is-better.</p><table><thead><tr><th>Time</th><th>File</th><th>Key</th><th>Before</th><th>After</th><th>Status</th><th>After MSPT</th></tr></thead><tbody>"""+ "".join(rows)+ "</tbody></table></body></html>"
+        rows.append("<tr>"+ "".join(f"<td>{html.escape(str(v if v is not None else '—'))}</td>" for v in [r.get("timestamp"),r.get("file"),r.get("key"),r.get("old"),r.get("new"),r.get("status"),(r.get("before") or {}).get("mspt"),after.get("mspt")])+"</tr>")
+    doc="""<!doctype html><html><head><meta charset="utf-8"><title>TickDoctor report</title><style>body{font:15px system-ui;max-width:1100px;margin:40px auto;padding:0 18px;color:#172033}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd2dc;padding:9px;text-align:left}th{background:#eef2f7}</style></head><body><h1>TickDoctor report</h1><p>Configuration changes and post-change benchmark results. MSPT is lower-is-better.</p><table><thead><tr><th>Time</th><th>File</th><th>Key</th><th>Before</th><th>After</th><th>Status</th><th>Before MSPT</th><th>After MSPT</th></tr></thead><tbody>"""+ "".join(rows)+ "</tbody></table></body></html>"
     out=ROOT/"tickdoctor-report.html"; out.write_text(doc,encoding="utf-8"); print(f"Report: {out}")
 def demo():
     print("=== TICKDOCTOR DEMO — SIMULATED (NO MINECRAFT SERVER) ===")
@@ -287,7 +287,7 @@ def main():
             if not ideas: print("No safe built-in suggestions for the current config."); return
             for s in ideas:
                 print("\n"+json.dumps(s,indent=2))
-                if input("Apply this single change? Type yes: ").strip().lower()=="yes": apply_one(s,base)
+                if input("Apply this single change? Type yes: ").strip().lower()=="yes":\n                    base=benchmark(); print("Before:",json.dumps(base)); apply_one(s,base)
                 else: print("Skipped.")
         elif a.cmd=="rollback":
             source=latest_backup(); print(f"Restoring {source}; this stops the server first.")
