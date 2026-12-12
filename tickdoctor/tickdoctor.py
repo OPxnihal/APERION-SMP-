@@ -18,7 +18,7 @@ SAFE = {
     ("spigot.yml", "world-settings.default.entity-activation-range.monsters"): (16, 64, int),
     ("config/paper-world-defaults.yml", "chunks.max-auto-save-chunks-per-tick"): (1, 24, int),
 }
-COLOR = re.compile(r"§[0-9A-FK-ORa-fk-or]|\x1b\\[[0-?]*[ -/]*[@-~]")
+COLOR = re.compile(r"§[0-9A-FK-ORa-fk-or]|\x1b\[[0-?]*[ -/]*[@-~]")
 def env(name: str, default: str = "") -> str:
     return os.getenv(name, default)
 def paths() -> dict[str, Path]:
