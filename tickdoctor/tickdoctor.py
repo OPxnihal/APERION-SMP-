@@ -282,12 +282,12 @@ def main():
         elif a.cmd=="backup": backup()
         elif a.cmd=="bench": print(json.dumps(benchmark(),indent=2))
         elif a.cmd=="optimize":
-            base=benchmark(); print("Baseline:",json.dumps(base))
             ideas=ai_suggestions(suggestions())
             if not ideas: print("No safe built-in suggestions for the current config."); return
             for s in ideas:
                 print("\n"+json.dumps(s,indent=2))
-                if input("Apply this single change? Type yes: ").strip().lower()=="yes":\n                    base=benchmark(); print("Before:",json.dumps(base)); apply_one(s,base)
+                if input("Apply this single change? Type yes: ").strip().lower()=="yes":
+                    base=benchmark(); print("Before:",json.dumps(base)); apply_one(s,base)
                 else: print("Skipped.")
         elif a.cmd=="rollback":
             source=latest_backup(); print(f"Restoring {source}; this stops the server first.")
