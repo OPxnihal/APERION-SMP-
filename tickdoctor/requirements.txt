@@ -1,0 +1,4 @@
+mcrcon>=0.7.0
+psutil>=5.9.0
+ruamel.yaml>=0.18.0
+python-dotenv>=1.0.0
