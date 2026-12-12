@@ -25,7 +25,7 @@ def paths() -> dict[str, Path]:
     base = Path(env("SERVER_DIR", ".")).expanduser().resolve()
     return {"base":base, "server.properties":base/"server.properties", "spigot.yml":base/"spigot.yml",
             "config/paper-world-defaults.yml":base/"config"/"paper-world-defaults.yml"}
-def stamp() -> str: return dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+def stamp() -> str: return dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 def log_change(record: dict[str, Any]) -> None:
     with (ROOT/"changes.jsonl").open("a", encoding="utf-8") as f: f.write(json.dumps(record, ensure_ascii=False)+"\n")
 def rcon(command: str) -> str:
@@ -78,11 +78,15 @@ def java_memory_mb() -> float | None:
 def metrics() -> dict[str, Any]:
     tps_text=COLOR.sub("",rcon("tps"))
     mspt_text=COLOR.sub("",rcon("mspt"))
-    tps_vals=[float(x) for x in re.findall(r"(?:^|\s)(\d+(?:\.\d+)?)",tps_text)]
-    mspt_vals=[float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*ms",mspt_text,re.I)]
-    # Paper's /mspt prints average, median, and max; first value is the average.
-    return {"tps":tps_vals[0] if tps_vals else parse_number(tps_text,r"(\d+(?:\.\d+)?)"),
-            "mspt":mspt_vals[0] if mspt_vals else parse_number(mspt_text,r"(\d+(?:\.\d+)?)"),
+    # Paper /tps prefixes values with time windows (1m, 5m, 15m).
+    tps_tail=tps_text.split(":")[-1]
+    tps_vals=re.findall(r"\\d+(?:\\.\\d+)?",tps_tail)
+    # /mspt usually labels its first value Mean; older output may use 'NN ms'.
+    mean=parse_number(mspt_text,r"(?:mean|average)\\s*[:=]\\s*(\\d+(?:\\.\\d+)?)")
+    mspt_value=mean if mean is not None else parse_number(mspt_text,r"(\\d+(?:\\.\\d+)?)\\s*ms")
+    if mspt_value is None: mspt_value=parse_number(mspt_text,r"(?:^|\\s)(\\d+(?:\\.\\d+)?)")
+    return {"tps":float(tps_vals[0]) if tps_vals else None,
+            "mspt":mspt_value,
             "ram_mb":java_memory_mb(),"sampled_at":dt.datetime.now().astimezone().isoformat()}
 def benchmark(warmup: int | None=None, duration: int | None=None) -> dict[str, Any]:
     warmup=warmup if warmup is not None else int(env("BENCH_WARMUP","15"))
